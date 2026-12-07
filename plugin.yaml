@@ -1,7 +1,7 @@
 name: chatto-platform
 label: Chatto
 kind: platform
-version: 2.1.1
+version: 2.1.3
 description: >
   Chatto platform adapter using the official @chatto/client SDK and bot API keys.
   Requires Node.js; npm ci in the plugin directory installs and builds the helper.
@@ -48,6 +48,12 @@ optional_env:
   - name: CHATTO_NO_THREAD_CHANNELS
     description: Comma-separated room IDs where the bot replies in the room instead of a new thread (mention still required), or * for every room
     prompt: No-thread room IDs
+  - name: CHATTO_SHARED_SESSION_CHANNELS
+    description: Comma-separated room IDs where all senders share one session for messages outside threads (group rooms only; * is not supported)
+    prompt: Shared-session room IDs
+  - name: CHATTO_SHARED_SESSION_UNLABELED
+    description: Remove the "[sender name]" label Hermes puts in front of messages in shared-session rooms; defaults to false
+    prompt: Remove sender labels in shared-session rooms? (true/false)
   - name: CHATTO_IGNORE_NO_MENTION
     description: Ignore room messages that mention other users but not the bot; defaults to true
     prompt: Ignore messages mentioning others? (true/false)

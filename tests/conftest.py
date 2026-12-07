@@ -1,7 +1,7 @@
 """Minimal Hermes contract doubles, only when Hermes is not installed.
 
 These tests do not prove live Hermes gateway compatibility. The field/signature
-shape was checked against public Hermes main on 2026-12-04.
+shape was checked against public Hermes main.
 """
 
 import importlib.util
@@ -45,12 +45,16 @@ def adapter_module(monkeypatch, tmp_path):
         class MessageEvent:
             text: str
             message_type: object = None
+            user_id: str | None = None
+            user_name: str | None = None
             source: object = None
             message_id: str | None = None
             timestamp: object = None
             raw_message: object = None
             media_urls: list = field(default_factory=list)
             media_types: list = field(default_factory=list)
+            channel_prompt: str | None = None
+            auto_skill: object = None
 
         class MessageType(Enum):
             TEXT = "text"
@@ -62,7 +66,6 @@ def adapter_module(monkeypatch, tmp_path):
         class ProcessingOutcome(Enum):
             SUCCESS = "success"
             FAILURE = "failure"
-            CANCELLED = "cancelled"
 
         class BasePlatformAdapter:
             def __init__(self, config, platform):
@@ -118,7 +121,7 @@ def adapter_module(monkeypatch, tmp_path):
                 self._running = False
 
             def _mark_degraded(self):
-                self.degraded = True
+                pass
 
             def _acquire_platform_lock(self, scope, identity, desc):
                 self.lock_calls.append(("acquire", scope, identity, desc))
@@ -129,7 +132,6 @@ def adapter_module(monkeypatch, tmp_path):
 
             def _set_fatal_error(self, code, message, *, retryable):
                 self._running = False
-                self.fatal = (code, message, retryable)
 
         def get_scoped_secret(name, default=None, **kwargs):
             return os.environ.get(name, default)
@@ -165,18 +167,50 @@ def adapter_module(monkeypatch, tmp_path):
             async def mark_async(self, thread_id):
                 self._threads.add(thread_id)
 
-        async def cache_media_bytes_async(
-            data, *, filename="", mime_type="", default_kind=None
-        ):
+        async def cache_media_bytes_async(data, *, filename="", mime_type=""):
             kind = mime_type.split("/")[0]
             kind = kind if kind in ("image", "audio", "video") else "document"
             return SimpleNamespace(
                 path=f"/cache/{kind}:{len(data)}:{filename}",
                 media_type=mime_type or "application/octet-stream",
                 kind=kind,
-                display_name=filename,
             )
 
+        def resolve_channel_prompt(config_extra, channel_id, parent_id=None):
+            prompts = config_extra.get("channel_prompts") or {}
+            if not isinstance(prompts, dict):
+                return None
+            for key in (channel_id, parent_id):
+                prompt = prompts.get(key) if key else None
+                if prompt is not None and (prompt := str(prompt).strip()):
+                    return prompt
+            return None
+
+        def resolve_channel_skills(config_extra, channel_id, parent_id=None):
+            bindings = config_extra.get("channel_skill_bindings") or []
+            if not isinstance(bindings, list) or not bindings:
+                return None
+            for wanted in (str(key) for key in (channel_id, parent_id) if key):
+                for entry in bindings:
+                    if (
+                        not isinstance(entry, dict)
+                        or str(entry.get("id", "")) != wanted
+                    ):
+                        continue
+                    skills = entry.get("skills") or entry.get("skill")
+                    if isinstance(skills, str):
+                        return [skills.strip()] if skills.strip() else None
+                    if isinstance(skills, list) and skills:
+                        seen = dict.fromkeys(
+                            nm
+                            for name in skills
+                            if isinstance(name, str) and (nm := name.strip())
+                        )
+                        return list(seen) or None
+            return None
+
+        base.resolve_channel_prompt = resolve_channel_prompt
+        base.resolve_channel_skills = resolve_channel_skills
         base.cache_media_bytes_async = cache_media_bytes_async
         helpers.MessageDeduplicator = MessageDeduplicator
         helpers.ThreadParticipationTracker = ThreadParticipationTracker

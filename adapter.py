@@ -31,6 +31,8 @@ from gateway.platforms.base import (
     ProcessingOutcome,
     SendResult,
     cache_media_bytes_async,
+    resolve_channel_prompt,
+    resolve_channel_skills,
 )
 from gateway.platforms.helpers import (
     MessageDeduplicator,
@@ -82,6 +84,8 @@ _CONFIG = (
     ("free_response_channels", "CHATTO_FREE_RESPONSE_CHANNELS", "csv"),
     ("free_response_auto_thread", "CHATTO_FREE_RESPONSE_AUTO_THREAD", "lower"),
     ("no_thread_channels", "CHATTO_NO_THREAD_CHANNELS", "csv"),
+    ("shared_session_channels", "CHATTO_SHARED_SESSION_CHANNELS", "csv"),
+    ("shared_session_unlabeled", "CHATTO_SHARED_SESSION_UNLABELED", "lower"),
     ("allow_bots", "CHATTO_ALLOW_BOTS", "lower"),
     ("allowed_bots", "CHATTO_ALLOWED_BOTS", "csv"),
     ("ignore_no_mention", "CHATTO_IGNORE_NO_MENTION", "lower"),
@@ -199,6 +203,10 @@ class ChattoAdapter(BasePlatformAdapter):
         self._channels = _items(self._setting("allowed_channels", ""))
         self._free_rooms = _items(self._setting("free_response_channels", ""))
         self._no_thread_rooms = _items(self._setting("no_thread_channels", ""))
+        self._shared_rooms = _items(self._setting("shared_session_channels", ""))
+        self._shared_unlabeled = _bool(
+            self._setting("shared_session_unlabeled", False), False
+        )
         self._require_mention = _bool(self._setting("require_mention", True), True)
         self._auto_thread = _bool(self._setting("auto_thread", True), True)
         self._free_auto_thread = _bool(
@@ -501,24 +509,34 @@ class ChattoAdapter(BasePlatformAdapter):
             timestamp = datetime.now(UTC)
             with contextlib.suppress(ValueError, TypeError):
                 timestamp = datetime.fromisoformat(data.get("occurredAt", ""))
+            name = data.get("authorName") or login or author
             source = self.build_source(
                 chat_id=room,
                 chat_name=self._rooms.get(room, {}).get("name", room),
                 chat_type="dm" if is_dm else "group",
                 user_id=author,
-                user_name=data.get("authorName") or login or author,
+                user_name=name,
                 thread_id=root,
                 is_bot=is_bot,
             )
+            if not is_dm and room in self._shared_rooms:
+                # One session for every sender in this room; user_id stays for admission.
+                source.shared_session = True
+                if self._shared_unlabeled:
+                    source.user_name = None  # Hermes labels shared messages "[name] "
             event = MessageEvent(
                 text=body,
                 message_type=message_type,
+                user_id=author,
+                user_name=name,
                 source=source,
                 message_id=ident,
                 timestamp=timestamp,
                 raw_message=data,
                 media_urls=media_urls,
                 media_types=media_types,
+                channel_prompt=resolve_channel_prompt(self.config.extra, room, None),
+                auto_skill=resolve_channel_skills(self.config.extra, room, None),
             )
             # Track participation so follow-ups in this thread don't need a mention.
             if root:

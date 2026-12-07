@@ -151,6 +151,8 @@ All settings come from `plugin.yaml`. The default for each setting is the value 
 | `CHATTO_FREE_RESPONSE_CHANNELS` | empty | Comma-separated room IDs where no mention is needed. `*` means every room. |
 | `CHATTO_FREE_RESPONSE_AUTO_THREAD` | `false` | Start threads in free-response rooms too. |
 | `CHATTO_NO_THREAD_CHANNELS` | empty | Comma-separated room IDs where the bot replies in the room. A mention is still needed. `*` means every room. |
+| `CHATTO_SHARED_SESSION_CHANNELS` | empty | Comma-separated room IDs where every sender shares one session, so one user's or bot's `/reset` clears it for all. Applies only to messages outside threads, so it changes little in a default room. See [Rooms, threads and DMs](#rooms-threads-and-dms). Group rooms only, not direct messages. `*` is not supported. |
+| `CHATTO_SHARED_SESSION_UNLABELED` | `false` | In shared-session rooms Hermes puts `[sender name]` in front of each message so the agent can tell who wrote it. `true` removes that label. The agent then cannot tell senders apart. Hermes still tells the agent that messages carry this label, so a message that starts with `[Name]` can look labelled. Access checks still use the sender ID. |
 | `CHATTO_IGNORE_NO_MENTION` | `true` | Ignore room messages that mention other users but not the bot. |
 | `CHATTO_REACTIONS` | `true` | Add reactions while a reply is processing. |
 | `CHATTO_MISSED_MESSAGE_BACKFILL` | `false` | After a reconnect, process recent messages the bot did not answer. |
@@ -187,6 +189,19 @@ Chatto messages are being denied because no allowlist is configured. Set CHATTO_
 
 - **Threads.** Follow-up messages in a thread the bot joined do not need a mention.
 - **Free-response rooms.** Set `CHATTO_FREE_RESPONSE_AUTO_THREAD=true` if you want the bot to start threads there too.
+- **Shared sessions.** `CHATTO_SHARED_SESSION_CHANNELS` lists rooms where every sender shares one Hermes session. By default, each sender in a room has their own session outside threads. The setting applies only to messages outside threads. A default room starts a new thread for each mention, so it takes effect only in rooms that are also in `CHATTO_NO_THREAD_CHANNELS` or `CHATTO_FREE_RESPONSE_CHANNELS` (with `CHATTO_FREE_RESPONSE_AUTO_THREAD=false`), or when `CHATTO_AUTO_THREAD=false`. In a listed room, all senders share the conversation context, `/reset`, `/stop` and `/resume`, and approvals. Any admitted sender, including an admitted bot, can `/approve` a command that another sender triggered, unless Hermes `approvals.approvers` is restricted in `config.yaml`. In a room that needs a mention, `/approve` needs the mention first, like every command: `@bot /approve`. `/yolo` cannot be turned on in a listed room. Adding or removing a room changes that room's session key. The next message starts a fresh session and the old one is left behind. The setting needs a Hermes version from 2026-11-08 or later. An older Hermes ignores it without an error.
+- **Busy mode.** If two senders post at the same time, Hermes's default busy mode (`display.busy_input_mode: interrupt`) lets the second message interrupt the first turn. Set `display.busy_input_mode: queue` to make them wait in line. This is a global Hermes setting.
+- **Loops.** `/loop` started in a shared room is not supported. Its ticks run in a per-sender session (a Hermes limitation).
+- **Per-room prompts and skills.** The root `chatto:` block in Hermes `config.yaml` supports `channel_prompts` (room ID to prompt, applied every turn) and `channel_skill_bindings` (a list of `{id, skills}`, loaded when a session starts, so an existing session needs `/new` or `/reset`). Both are keyed by room ID, like the Hermes Discord adapter. Threads use their room's entry.
+
+  ```yaml
+  chatto:
+    channel_prompts:
+      "R0123456789abcd": "Answer briefly."
+    channel_skill_bindings:
+      - id: "R0123456789abcd"
+        skills: [my-skill]
+  ```
 
 ## Commands and approvals
 

@@ -184,6 +184,38 @@ async def test_no_thread_rooms(adapter_module, rooms):
     assert received[0].source.thread_id is None
 
 
+@pytest.mark.asyncio
+async def test_shared_session_rooms(adapter_module):
+    adapter, _, received = make_adapter(
+        adapter_module,
+        {"shared_session_channels": ["room"], "no_thread_channels": ["room"]},
+    )
+    await adapter._dispatch(message(id="a", authorId="user"))
+    await adapter._dispatch(message(id="b", authorId="other"))
+    assert received[0].source.user_name == "Alice"
+    assert [m.source.thread_id for m in received] == [None, None]
+    assert [m.source.shared_session for m in received] == [True, True]
+    assert [m.source.user_id for m in received] == ["user", "other"]
+    await adapter._dispatch(message(id="c", isDm=True, body="hi", reasons=[]))
+    assert not getattr(received[-1].source, "shared_session", False)
+    for extra in (
+        {"shared_session_channels": ["elsewhere"]},
+        {},
+        {"shared_session_channels": ["*"]},
+    ):
+        adapter, _, received = make_adapter(adapter_module, extra)
+        await adapter._dispatch(message(id="d"))
+        assert not getattr(received[0].source, "shared_session", False)
+    for rooms, name in ((["room"], None), (["elsewhere"], "Alice")):
+        extra = {"shared_session_channels": rooms, "shared_session_unlabeled": True}
+        adapter, _, received = make_adapter(adapter_module, extra)
+        await adapter._dispatch(message(id="e"))
+        assert received[0].source.user_name == name
+        assert received[0].source.user_id == "user"
+        assert received[0].user_name == "Alice"
+        assert received[0].user_id == "user"
+
+
 def pairing(monkeypatch, approved):
     module = types.ModuleType("gateway.pairing")
     module.PairingStore = lambda: SimpleNamespace(
@@ -658,10 +690,10 @@ def test_register_and_yaml_config_use_public_contract(adapter_module):
     assert split("reports") is None
     assert split(f"{room}:") is None
     assert split(f"{room}:x:y") is None
-    dm = "3fa94c0e1b27d8"
+    dm = "abcdef01234567"
     assert split(dm) == (dm, None)
     assert split(f"{dm}:{thread}") == (dm, thread)
-    assert split("3FA94C0E1B27D8") is None
+    assert split("ABCDEF01234567") is None
 
 
 @pytest.mark.asyncio
@@ -783,6 +815,24 @@ async def test_bot_messages_follow_allow_bots(adapter_module):
     await adapter._dispatch(message(id="u", authorId="who", authorUnknown=True))
     await adapter._dispatch(message(id="l", authorId="notifier", authorIsBot=True))
     assert [e.message_id for e in received] == ["l"]
+
+
+@pytest.mark.asyncio
+async def test_channel_prompt_and_skills_attached(adapter_module):
+    extra = {
+        "allow_bots": "all",
+        "channel_prompts": {"room": "P"},
+        "channel_skill_bindings": [{"id": "room", "skills": ["s1"]}],
+    }
+    adapter, _, received = make_adapter(adapter_module, extra)
+    await adapter._dispatch(message(id="a"))
+    await adapter._dispatch(message(id="b", threadRootId="a", inReplyTo="a"))
+    await adapter._dispatch(message(id="c", authorIsBot=True))
+    await adapter._dispatch(message(id="d", roomId="other"))
+    assert [e.message_id for e in received] == ["a", "b", "c", "d"]
+    for event in received[:3]:
+        assert (event.channel_prompt, event.auto_skill) == ("P", ["s1"])
+    assert (received[3].channel_prompt, received[3].auto_skill) == (None, None)
 
 
 def _download_bridge(bridge, **got):
