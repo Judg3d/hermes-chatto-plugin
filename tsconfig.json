@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "rootDir": "sidecar/src",
+    "outDir": "sidecar/dist",
+    "skipLibCheck": true
+  },
+  "include": ["sidecar/src/**/*.ts"]
+}

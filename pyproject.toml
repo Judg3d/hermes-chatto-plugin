@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+extend-exclude = ["chatto", "node_modules"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["N999"] # Hermes loads the hyphenated plugin directory by file path.

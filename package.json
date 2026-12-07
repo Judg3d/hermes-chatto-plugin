@@ -1,0 +1,16 @@
+{
+  "name": "hermes-chatto-sdk-helper",
+  "version": "2.1.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node sidecar/test/helper.test.mjs"
+  },
+  "dependencies": { "@chatto/client": "0.6.1" },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.9.0" }
+}

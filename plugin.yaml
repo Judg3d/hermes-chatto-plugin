@@ -1,0 +1,74 @@
+name: chatto-platform
+label: Chatto
+kind: platform
+version: 2.1.1
+description: >
+  Chatto platform adapter using the official @chatto/client SDK and bot API keys.
+  Requires Node.js; npm ci in the plugin directory installs and builds the helper.
+requires_env:
+  - name: CHATTO_URL
+    description: Chatto server base URL
+    prompt: Chatto server URL
+    password: false
+  - name: CHATTO_API_KEY
+    description: Chatto bot API key
+    prompt: Chatto bot API key
+    password: true
+optional_env:
+  - name: CHATTO_ALLOWED_CHANNELS
+    description: Comma-separated room IDs the bot listens in, or * for all; empty listens in all joined rooms
+    prompt: Allowed room IDs
+  - name: CHATTO_HOME_CHANNEL
+    description: Room ID for scheduled notifications
+    prompt: Home room ID
+  - name: CHATTO_ALLOWED_USERS
+    description: Comma-separated user IDs allowed to contact the agent
+    prompt: Allowed user IDs
+  - name: CHATTO_ALLOW_ALL_USERS
+    description: Explicitly allow all users; defaults to false
+    prompt: Allow all users? (true/false)
+  - name: CHATTO_REQUIRE_MENTION
+    description: Require mentions in rooms; defaults to true; DMs always qualify
+    prompt: Require mention? (true/false)
+  - name: CHATTO_AUTO_THREAD
+    description: Reply in a thread in rooms; defaults to true
+    prompt: Auto-thread replies? (true/false)
+  - name: CHATTO_ALLOW_BOTS
+    description: "Bot-authored messages (incl. incoming webhooks): none (default), mentions, or all"
+    prompt: Allow bot messages? (none/mentions/all)
+  - name: CHATTO_ALLOWED_BOTS
+    description: Comma-separated bot user IDs; when set, only these bots pass CHATTO_ALLOW_BOTS
+    prompt: Allowed bot user IDs (empty = any bot)
+  - name: CHATTO_FREE_RESPONSE_CHANNELS
+    description: Comma-separated room IDs that do not require a mention, or * for every room
+    prompt: Free-response room IDs
+  - name: CHATTO_FREE_RESPONSE_AUTO_THREAD
+    description: Free-response rooms also reply in a thread; defaults to false (reply in the room)
+    prompt: Auto-thread in free-response rooms? (true/false)
+  - name: CHATTO_NO_THREAD_CHANNELS
+    description: Comma-separated room IDs where the bot replies in the room instead of a new thread (mention still required), or * for every room
+    prompt: No-thread room IDs
+  - name: CHATTO_IGNORE_NO_MENTION
+    description: Ignore room messages that mention other users but not the bot; defaults to true
+    prompt: Ignore messages mentioning others? (true/false)
+  - name: CHATTO_REACTIONS
+    description: React to messages while processing (eyes, then done or failed); defaults to true
+    prompt: Processing reactions? (true/false)
+  - name: CHATTO_MISSED_MESSAGE_BACKFILL
+    description: After a reconnect, re-dispatch recent messages the bot never answered; defaults to false
+    prompt: Backfill missed messages? (true/false)
+  - name: CHATTO_MISSED_MESSAGE_BACKFILL_CHANNELS
+    description: Comma-separated room IDs to scan, or * for every known room; defaults to CHATTO_ALLOWED_CHANNELS plus CHATTO_FREE_RESPONSE_CHANNELS, and when those are empty too no room is scanned
+    prompt: Backfill room IDs
+  - name: CHATTO_MISSED_MESSAGE_BACKFILL_WINDOW_SECONDS
+    description: How far back to scan, in seconds; defaults to 21600, minimum 60
+    prompt: Backfill window (seconds)
+  - name: CHATTO_MISSED_MESSAGE_BACKFILL_LIMIT
+    description: Most messages read per room; defaults to 100, range 1-500
+    prompt: Backfill messages per room
+  - name: CHATTO_MISSED_MESSAGE_BACKFILL_MAX_DISPATCHES
+    description: Most messages re-dispatched per scan; defaults to 10, range 1-100
+    prompt: Backfill dispatches per scan
+  - name: CHATTO_MISSED_MESSAGE_BACKFILL_MAX_ATTEMPTS
+    description: Most re-dispatches of one message; defaults to 3, range 1-100
+    prompt: Backfill attempts per message

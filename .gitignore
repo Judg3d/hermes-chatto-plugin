@@ -1,0 +1,10 @@
+/.notes
+/.venv/
+/.dev/
+/node_modules/
+/sidecar/dist/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.env
